@@ -77,6 +77,8 @@ def queue_view(args):
     data=service.canonical(args)
     tab=args.get('review_tab','reviewed' if current_user.role=='coordinator' else 'active')
     queue_tab = 'reviewed' if tab == 'reviewed' else args.get('queue_tab', 'active')
+    if queue_tab == 'reviewed' and tab == 'active' and current_user.role == 'director':
+        tab = 'reviewed'
     if queue_tab == 'your_action' and current_user.role in ('director', 'coordinator'):
         queue_tab = 'active'
     if queue_tab not in ('active', 'your_action', 'waiting', 'reviewed'):

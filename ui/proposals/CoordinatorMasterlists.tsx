@@ -1,6 +1,6 @@
 import { masterlistDate as shortDate, masterlistTime as date } from './masterlistTime';
 import { ActivityLinks } from './ActivityLinks';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import type { MasterlistOption, ProposalWorkspace } from './main';
 import { SelectEligible } from '../shared/SelectEligible';
 import { ActionForm } from '../shared/ActionForm';
@@ -137,7 +137,11 @@ function MasterlistDetail({ data, csrf, reload, refreshing, tabUrl, recordUrl }:
   const confirmed = m.status === 'Confirmed';
   const returned = m.status === 'Returned';
   const endorsed = m.status === 'Endorsed' || confirmed;
-  const [savedIds, setSavedIds] = useState(items.map(item => item.proposal_id));
+  const includedIds = useMemo(() => {
+    const eligible = new Set(m.membership_options?.filter(option => option.selectable !== false).map(option => option.id));
+    return (m.items || []).map(item => item.proposal_id).filter(id => !editable || eligible.has(id));
+  }, [m.items, m.membership_options, editable]);
+  const [savedIds, setSavedIds] = useState(includedIds);
   const [draftIds, setDraftIds] = useState(savedIds);
   const [response, setResponse] = useState(m.correction_response || '');
   const [responseBase, setResponseBase] = useState(m.correction_response || '');
@@ -154,7 +158,7 @@ function MasterlistDetail({ data, csrf, reload, refreshing, tabUrl, recordUrl }:
   const membershipDirty = [...draftIds].sort().join(',') !== [...savedIds].sort().join(',');
   const dirty = editable && (membershipDirty || response !== responseBase);
   const responseValid = !m.requires_correction_response || (response.trim().length >= 3 && response.trim().length <= 2000);
-  useEffect(() => { const ids = (m.items || []).map(item => item.proposal_id); setSavedIds(ids); setDraftIds(ids); }, [m.items]);
+  useEffect(() => { setSavedIds(includedIds); setDraftIds(includedIds); }, [includedIds]);
   useEffect(() => { if (feedback) (feedback.kind === 'response' ? responseInput.current : feedbackRef.current)?.focus(); }, [feedback]);
   const disabled = pending || refreshing;
   const membership = (m.membership_options || []).filter(option => !m.call_id || option.call_id === m.call_id)
@@ -238,7 +242,7 @@ function MasterlistDetail({ data, csrf, reload, refreshing, tabUrl, recordUrl }:
           {membership.length ? membership.map(option => <ProposalChoice key={option.id} option={option} checked={draftIds.includes(option.id)} onChange={checked => {
             setDraftIds(ids => checked ? [...ids, option.id] : ids.filter(id => id !== option.id)); setFeedback(null);
           }} />) : null}
-        </fieldset>{membership.length > 0 && <><p className="ml-membership-note">Keep at least one eligible proposal in this masterlist.</p><button className="pc-button pc-button--quiet" type="submit" disabled={disabled || !membershipDirty}>{pending ? 'Saving…' : 'Save selected proposals'}</button></>}
+        </fieldset>{membership.length > 0 && <><p className="ml-membership-note">Keep at least one eligible proposal in this masterlist.</p><button className="pc-button pc-button--quiet" type="submit" disabled={disabled || !draftIds.length || (!membershipDirty && savedIds.length === items.length)}>{pending ? 'Saving…' : 'Save selected proposals'}</button></>}
       </form> : <div>{items.map(item => <article className="ml-proposal ml-proposal-frozen" key={`${item.proposal_id}-${item.version}`} id={`included-proposal-${item.proposal_id}`} tabIndex={-1}><strong className="ml-frozen-title"><span aria-hidden="true">✓</span>{item.title}</strong>
         <span className="pc-mono">{item.reference} · v{item.version}</span><span>{item.department || 'Implementing unit not recorded'}</span>
         <span className={`pc-badge ml-unit-badge pc-badge--${item.unit_verified ? 'success' : 'warning'}`}>{item.unit_verified ? 'Verified' : 'Unverified'}</span>

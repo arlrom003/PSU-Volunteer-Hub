@@ -174,11 +174,12 @@ def reminders(data, rows, stored):
             key = (row['campus'].id if campus else None, code, row['event'].id if row['event'] else None)
         matched = [note for note, payload in deliveries.get(key, {}).values()
                    if stored or code == 'no_activities' or matches_guidance_evidence(payload, row['evidence'])]
-        if matched:
-            deliveries.pop(key)
+        if matched or not stored:
+            deliveries.pop(key, None)
         changed = stored and row['changed']
         if changed and row['detected']:
             pending.append(row)
+            continue
         needs_update = stored and code in ('no_targets', 'remaining_goals', 'no_activities')
         if not changed and (needs_update or not any(note.is_read for note in matched)):
             (waiting if matched or stored else pending).append(row)

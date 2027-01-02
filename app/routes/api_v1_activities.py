@@ -635,7 +635,7 @@ def workspace_activities():
                       for row in SdgGoal.query.order_by(SdgGoal.number)],
                 skills=[dict(id=row.id, label=row.name) for row in Skill.query.filter_by(
                     is_active=True).order_by(Skill.name)],
-                goals=[dict(id=row.id, label=row.name) for row in goals],
+                goals=[dict(id=row.id, label=row.name, expired=row.expired) for row in goals],
                 agencies=[dict(id=row.id, label=row.name) for row in agencies],
                 agreements=[dict(id=agreement.id, agency_id=row.id,
                     label=f'{row.name} · {agreement.reference} ({agreement.valid_from} to {agreement.valid_until})')

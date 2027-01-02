@@ -84,6 +84,8 @@ def test_reviewed_category_counts_and_export_follow_closure(client,app,review_ca
     _,data=screen(client,app,'/workspace/follow-up?period=all&review_tab=reviewed&review_group=attendance')
     assert data['tab_counts']['reviewed']==1 and data['category_counts']['attendance']==1
     assert data['total']==1
+    assert not active(client, app)
+    assert len(active(client, app, queue_tab='reviewed')) == 1
     exported=client.get('/workspace/follow-up?period=all&review_tab=reviewed&review_group=attendance&export=csv')
     assert exported.status_code==200 and 'Reviewed' in exported.text
 

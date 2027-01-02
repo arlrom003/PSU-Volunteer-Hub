@@ -38,9 +38,12 @@ export function DirectorApproval({ record, csrf, year, back, next, director }: {
   const group = eligible.filter(row => checked.includes(row.proposal_id));
   const item = rows.find(row => row.proposal_id === active) ?? rows[0];
   const index = visible.indexOf(item);
-  const fields = { documents: record.shared_documents, preview: actions.approval_suggestions, suggestions: sharedApprovalDetails(rows) };
+  const [documents, setDocuments] = useState(record.shared_documents ?? []);
+  const [savedReference, setSavedReference] = useState('');
+  const fields = { documents, preview: actions.approval_suggestions, suggestions: sharedApprovalDetails(rows) };
   const duplicate = record.readiness?.checks.some(check => check.key === 'duplicate');
-  const history = record.history ?? [];
+  const [history, setHistory] = useState(record.history ?? []);
+  const uploadButton = useRef<HTMLButtonElement>(null);
   const events = history.length;
   const titles = { group_approval: 'Apply shared approval proof', confirm: 'Confirm masterlist approval',
     return_masterlist: 'Return masterlist for correction', shared_document: 'Add shared approval document' };
@@ -111,6 +114,14 @@ export function DirectorApproval({ record, csrf, year, back, next, director }: {
         setError(result.error || 'Check your details and try again.');
         return;
       }
+      if (modal === 'shared_document') {
+        setDocuments(previous => [result.document, ...previous]);
+        setSavedReference(result.document.reference);
+        setHistory(previous => [result.entry, ...previous]);
+        dialog.current?.close();
+        requestAnimationFrame(() => uploadButton.current?.focus());
+        return;
+      }
       setDirty(false);
       leaving.current = true;
       const target = new URL(location.href);
@@ -151,6 +162,10 @@ export function DirectorApproval({ record, csrf, year, back, next, director }: {
           {next && <a href={next}>Review next masterlist</a>}
           {approved && director && <a href={'/workspace/follow-up?review_tab=reviewed&period=all&year=' + year}>View completed reviews</a>}</div>}
       </div>
+      {actions.shared_document && <div className="line divider">
+        <button ref={uploadButton} type="button" disabled={busy} onClick={() => open('shared_document')}>Add shared document</button>
+        <span role="status">{savedReference && ('Saved ' + savedReference + '. ')}{count > 1 ? 'Select proposals to apply shared approval proof.' : 'Choose a saved document below.'}</span>
+      </div>}
       <div className="line divider"><b>{done} of {count} {count === 1 ? 'proposal has' : 'proposals have'} complete approval proof</b>
         <progress className={done === count ? 'complete' : undefined} aria-label="Approval proof completion" max={count || 1} value={done} />{percent}% complete
         <span className="totals">{count} total · <span className="ready">{done} with complete proof</span> · {count - done} missing proof</span></div>
@@ -202,7 +217,7 @@ export function DirectorApproval({ record, csrf, year, back, next, director }: {
         {actions.record_approval ? <form autoComplete="off" onInvalid={validate} onInput={validate} key={item.proposal_id + '-' + reset} method="post" action={actions.record_approval} onSubmit={submit} onChange={() => setDirty(true)}>
           <fieldset disabled={busy} aria-busy={busy}>
             {!modal && failure}
-            <div className="spread"><h3>Record proof of approval</h3>{actions.shared_document && <button type="button" disabled={dirty} onClick={() => open('shared_document')}>Add shared document</button>}</div>
+            <h3>Record proof of approval</h3>
             <input type="hidden" name="csrf_token" value={csrf}/>
             <input type="hidden" name="proposal_id" value={item.proposal_id}/>
             <ApprovalFields errors={invalid} item={item} {...fields}/>
@@ -243,7 +258,7 @@ export function DirectorApproval({ record, csrf, year, back, next, director }: {
           {modal === 'shared_document' && <>
             <label>Document reference<input name="document_reference" required maxLength={120}/></label>
             <label>Shared approval document<input type="file" name="shared_document" accept=".pdf,.docx" required/></label>
-            <p>Select the saved document on each revision it covers.</p>
+            <p>After saving, choose this document for one or more proposals.</p>
           </>}
           {(modal === 'confirm' || modal === 'return_masterlist') && <>
             <div className="file"><b>{record.reference} · {record.campus} · {year}</b><p>{done} of {count} proposal revisions have complete proof</p>

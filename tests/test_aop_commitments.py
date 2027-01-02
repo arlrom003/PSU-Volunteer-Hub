@@ -164,6 +164,20 @@ def test_drafts_revisions_and_stale_commitments(app, client):
     assert client.post(f'/annual-goals/proposals/{proposal.id}', data=dict(action='approve')).status_code == 409
 
 
+def test_creation_goal_expires_after_last_philippine_day(app, client, monkeypatch):
+    director = _create_user(app, email='expiry-director@test.com', role='director', campus_id=1)
+    coordinator = _create_user(app, email='expiry-campus@test.com', role='coordinator', campus_id=1)
+    _login_as(client, director)
+    goal = publish(client)
+    _login_as(client, coordinator)
+    submit(client, goal, '2')
+    monkeypatch.setattr(aop, 'local_now', lambda: datetime(2026, 8, 31, 23, 59))
+    assert not aop.choices(1)[0].expired
+    monkeypatch.setattr(aop, 'local_now', lambda: datetime(2026, 9, 1))
+    assert aop.choices(1)[0].expired
+    assert not aop.choices(2)
+
+
 def test_link_ownership_and_out_of_period_activity(app, client):
     director = _create_user(app, email='director-link@test.com', role='director', campus_id=1)
     c1 = _create_user(app, role='coordinator', campus_id=1)

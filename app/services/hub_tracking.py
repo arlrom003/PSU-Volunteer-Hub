@@ -96,14 +96,24 @@ def tracking_state(record, now=None):
     campus = 'University' if role == 'director' else (
         db.session.get(Campus, campus_id).name if campus_id else 'University')
     record_version = getattr(record, 'version', 1)
-    actions = [row for row in timeline(record.reference) if row.version == record_version]
+    if isinstance(record, DepartmentProposal) and record_version > 1:
+        history_rows = WorkflowAction.query.join(DepartmentProposal, db.and_(
+            DepartmentProposal.reference == WorkflowAction.reference,
+            DepartmentProposal.version == WorkflowAction.version)).filter(
+                DepartmentProposal.receipt_token == record.receipt_token,
+                DepartmentProposal.campus_id == record.campus_id,
+                DepartmentProposal.version <= record_version).order_by(
+                    WorkflowAction.version, WorkflowAction.created_at, WorkflowAction.id).all()
+        actions = [row for row in history_rows if row.version == record_version]
+    else:
+        actions = history_rows = [row for row in timeline(record.reference) if row.version == record_version]
     waiting_since = actions[-1].created_at if actions else record.created_at
     # An overdue label is allowed only when the record carries an explicit deadline.
     deadline = getattr(record, 'deadline_at', None) if isinstance(record, ProposalCall) else None
     overdue = bool(deadline and (now or datetime.utcnow()) > deadline and record.is_open)
     history = [dict(action=row.action, actor_label=row.actor_label,
                     created_at=row.created_at, version=row.version,
-                    stage=row.stage, reason=row.reason) for row in actions]
+                    stage=row.stage, reason=row.reason) for row in history_rows]
     return dict(reference=record.reference, stage=stage, responsible=role, campus=campus,
                 waiting_since=waiting_since, next_action=next_action, overdue=overdue,
                 deadline=deadline, history=history)

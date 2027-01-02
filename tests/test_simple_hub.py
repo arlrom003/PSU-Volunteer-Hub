@@ -210,6 +210,7 @@ def test_revised_membership_keeps_carried_and_replaces_with_latest_accepted(app)
     assert payload['selected']['previous_return_note'] == 'Use latest revision.'
     assert not next(row for row in payload['selected']['membership_options'] if row['id'] == old_id)['selectable']
     assert new_id not in {row['id'] for row in payload['selected']['membership_options']}
+    assert next(row for row in payload['rows'] if row['id'] == revised.id)['item_count'] == 0
     assert coordinator.post(save, data={'proposal_id': old_id}).status_code == 409
     db.session.get(DepartmentProposal, new_id).status = 'accepted'
     db.session.commit()
@@ -479,6 +480,15 @@ def test_return_and_revision_keep_history(app, monkeypatch):
         DepartmentProposal.version).all()
     assert [row.version for row in versions] == [1, 2]
     assert versions[1].replaces_id == original.id
+    assert versions[1].reference == original.reference
+    client = login(client, app, 'coordinator_a')
+    result = client.get(f'/api/v1/workspaces/proposals?tab=submissions&year=2026&record={versions[1].id}').json
+    assert result['submission_total'] == result['filter_counts']['all'] == 1
+    assert [row['id'] for row in result['rows']] == [versions[1].id]
+    history = result['selected']['workflow']['history']
+    assert {row['version'] for row in history} == {1, 2}
+    assert 'proposal file' in history[-1]['reason']
+    assert any('Fix the budget' in (row['reason'] or '') for row in history)
     assert original.status == 'returned'
     assert len(WorkflowAction.query.filter_by(reference=original.reference).all()) >= 2
 
@@ -934,6 +944,7 @@ def test_public_json_status_and_revision_use_latest_version(app):
         versions = DepartmentProposal.query.filter_by(receipt_token='receipt-latest').order_by(
             DepartmentProposal.version).all()
         assert [row.version for row in versions] == [1, 2, 3]
+        assert versions[-1].reference == versions[0].reference
         assert versions[-1].status == 'submitted'
 
 

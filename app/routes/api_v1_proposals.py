@@ -119,7 +119,19 @@ def workspace_proposals():
         status='Open' if row.is_open else 'Closed')
         for row in call_query.order_by(ProposalCall.id.desc()).all()]
     visible_proposals = DepartmentProposal.query
-    if current_user.role != 'coordinator':
+    superseded = set()
+    if current_user.role == 'coordinator':
+        from sqlalchemy.orm import aliased
+        revision = aliased(DepartmentProposal)
+        newer_revision = db.session.query(revision.id).filter(
+            revision.campus_id == DepartmentProposal.campus_id,
+            revision.receipt_token == DepartmentProposal.receipt_token,
+            revision.version > DepartmentProposal.version).correlate(DepartmentProposal).exists()
+        if tab == 'masterlist':
+            superseded = set(db.session.scalars(db.select(DepartmentProposal.id).join(ProposalCall).where(
+                DepartmentProposal.campus_id == campus_id, call_year == year, newer_revision)))
+        visible_proposals = visible_proposals.filter(~newer_revision)
+    else:
         published_items = db.session.query(ProposalMasterlistItem.proposal_id).join(ProposalMasterlist).filter(
             ProposalMasterlist.status.in_(('endorsed', 'confirmed')),
             ProposalMasterlistItem.proposal_version == DepartmentProposal.version,
@@ -164,7 +176,7 @@ def workspace_proposals():
                 commitments = {row.id: row.campus_commitment for row in calls}
                 for row in sorted(endorsed, key=lambda batch: (batch.status != 'endorsed', batch.campus_id)):
                     campus_identity = row.campus_id
-                    verified, units = _unit_counts(row)
+                    verified, units = _unit_counts(row, superseded)
                     approvals = tracking.coverage(row, strict=True)
                     coverage.append(dict(
                         campus=campus_names.get(campus_identity, 'Campus unavailable'),
@@ -347,6 +359,12 @@ def workspace_proposals():
         }
         if record_id:
             proposal = next((row for row in proposals if row.id == record_id), None)
+            if proposal is None and current_user.role == 'coordinator':
+                proposal = DepartmentProposal.query.join(ProposalCall).filter(
+                    DepartmentProposal.id == record_id, DepartmentProposal.campus_id == current_user.campus_id,
+                    call_year == year).first()
+                if proposal and call_id and proposal.call_id != call_id:
+                    proposal = None
             if proposal is None:
                 return _error('Proposal not found in this workspace.', 404)
             workflow_url = _record_url('hub.proposal_review', 'proposal_id', proposal.id,
@@ -453,8 +471,8 @@ def workspace_proposals():
         masterlists = masterlists.order_by(ProposalMasterlist.id.desc()).all()
         rows = [dict(id=row.id, reference=row.reference, version=row.version,
             campus=campus_names.get(row.campus_id, 'Unassigned'),
-            status=row.status.replace('_', ' ').title(), item_count=len(row.items),
-            unit_coverage=_unit_coverage(row),
+            status=row.status.replace('_', ' ').title(), item_count=len(_counted_items(row, superseded)),
+            unit_coverage=_unit_coverage(row, superseded),
             **_masterlist_update(row),
             endorsed_by=(db.session.get(User, row.endorsed_by_id).name
                          if getattr(row, 'endorsed_by_id', None) and db.session.get(User, row.endorsed_by_id) else '—'),
@@ -542,8 +560,11 @@ def workspace_proposals():
                         ('endorsed', 'confirmed', 'returned'))).order_by(WorkflowAction.id.desc()).all()
             blocked = []
             if current_user.role == 'coordinator':
+                carried = {item.proposal_id for item in masterlist.items} & superseded
                 for proposal in DepartmentProposal.query.filter_by(call_id=masterlist.call_id, campus_id=campus_id):
-                    newer = tracking.newer_proposal_revision(proposal)
+                    if proposal.id in superseded and proposal.id not in carried:
+                        continue
+                    newer = tracking.newer_proposal_revision(proposal) if proposal.id in carried else None
                     if newer or proposal.status in ('submitted', 'draft', 'returned', 'rejected'):
                         blocked.append(dict(id=proposal.id, reference=proposal.reference, version=proposal.version,
                             title=proposal.title or proposal.department_name, department=proposal.department_name,
@@ -558,7 +579,7 @@ def workspace_proposals():
             correction = WorkflowAction.query.filter_by(reference=masterlist.reference,
                 version=masterlist.version, action='Coordinator correction response').order_by(WorkflowAction.id.desc()).first()
             selected = dict(kind='masterlist', id=masterlist.id, call_id=masterlist.call_id,
-                **_masterlist_update(masterlist), unit_coverage=_unit_coverage(masterlist),
+                **_masterlist_update(masterlist), unit_coverage=_unit_coverage(masterlist, superseded),
                 readiness=readiness, blocked_proposals=blocked,
                 revised_id=revised.id if revised else None, previous_id=previous.id if previous else None,
                 confirmed_on=masterlist.confirmed_at.isoformat() if masterlist.confirmed_at else None,
@@ -704,17 +725,23 @@ def _activity_actions(proposal, version, confirmed=True):
                                     compose=proposal.id, revision=version))
 
 
-def _unit_counts(masterlist):
+def _counted_items(masterlist, superseded):
+    if masterlist.status != 'draft':
+        return masterlist.items
+    return [item for item in masterlist.items if item.proposal_id not in superseded]
+
+
+def _unit_counts(masterlist, superseded):
     units = {}
-    for item in masterlist.items:
+    for item in _counted_items(masterlist, superseded):
         proposal = item.proposal
         key = (proposal.unit_id or proposal.department_name.casefold()) if proposal else f'missing-{item.id}'
         units.setdefault(key, []).append(_unit_verified(proposal))
     return sum(all(values) for values in units.values()), len(units)
 
 
-def _unit_coverage(masterlist):
-    verified, total = _unit_counts(masterlist)
+def _unit_coverage(masterlist, superseded):
+    verified, total = _unit_counts(masterlist, superseded)
     return f"{verified} / {total} units verified"
 
 

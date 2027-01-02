@@ -62,8 +62,14 @@ def _submission_keys(call, values, upload):
 def _submission(call, values, document, previous=None, receipt_key=None):
     unit = db.session.get(ImplementingUnit, values['unit_id']) if values['unit_id'] else None
     uncatalogued = unit is None
+    if previous:
+        reference = db.session.query(DepartmentProposal.reference).filter_by(
+            receipt_token=previous.receipt_token, campus_id=call.campus_id).order_by(
+                DepartmentProposal.version).first()[0]
+    else:
+        reference = tracking.next_reference(DepartmentProposal, 'DP', year=tracking.cycle_for(call))
     proposal = DepartmentProposal(
-        reference=tracking.next_reference(DepartmentProposal, 'DP', year=tracking.cycle_for(call)),
+        reference=reference,
         version=(previous.version + 1) if previous else 1,
         call_id=call.id, campus_id=call.campus_id,
         department_name=values['department_name'], proponent=values['proponent'],
@@ -77,8 +83,16 @@ def _submission(call, values, document, previous=None, receipt_key=None):
         replaces_id=previous.id if previous else None)
     db.session.add(proposal)
     db.session.flush()
+    changes = []
+    if previous:
+        for field, label in (('department_name', 'implementing unit'), ('proponent', 'proponent'),
+                             ('contact', 'contact'), ('email', 'email'), ('title', 'title'),
+                             ('planning_alignment', 'planning alignment'), ('document', 'proposal file')):
+            if (getattr(previous, field) or None) != (getattr(proposal, field) or None):
+                changes.append(label)
     tracking.record_action(proposal.reference, proposal.version, 'submitted',
                            'Resubmitted a revised proposal' if previous else 'Submitted proposal',
+                           reason='Updated ' + ', '.join(changes) if changes else None,
                            actor_label=values['department_name'])
     return proposal
 

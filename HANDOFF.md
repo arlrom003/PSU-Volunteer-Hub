@@ -4,6 +4,33 @@
 
 ### Resume here
 
+Batch 90 passed local verification on `New-Flow` based on `d97deb90`.
+Before publication, both remotes matched that base and Railway reported
+deployment `0b0a2106-fc40-4aa7-997e-a9f70d87a146` successful. Verify the new
+commit on both remotes and Railway before treating Batch 90 as live.
+No migration is needed.
+
+- Coordinators see ended AOP goals disabled during activity creation.
+  Resubmissions retain the original proposal reference. Only the newest
+  revision counts in the active list and draft membership. Earlier decisions,
+  frozen membership and links to superseded records remain available.
+- Directors can add shared documents before recording proof. Uploading keeps
+  the selection and unsaved inputs. Open task totals exclude waiting and
+  completed reminders. Changed evidence can still trigger a fresh review.
+  The overview API rejects years outside 2000 to 2100 before loading goals.
+- All 1,748 collected tests passed across grouped runs and one rerun.
+  The first run had 1,747 passes and one missing test upload directory.
+  The affected Railway year case passed with a dedicated upload directory
+  on a fresh loopback MariaDB instance. Both disposable servers shut down.
+  No skips remained. Matplotlib emitted repeated pyparsing deprecations.
+- TypeScript, React build, pip check and both additional checks in
+  [qa_batch_90.py](tests/qa_batch_90.py) passed. The local Director could
+  open Add User under Administration, User Accounts in Chromium and Brave
+  at 1366, 1440, 1920, 390 and 320 pixels. Check the production form without
+  submitting it. Keep the prior production follow-ups below.
+
+### Previous deployment
+
 Railway verification passed for **`80bf437a`**, which retains the Batch 89
 changes (`d74ae2f8`). Both `origin` and `thesis` were verified at `80bf437a`
 on `New-Flow` before this update.

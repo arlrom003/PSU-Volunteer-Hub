@@ -47,6 +47,18 @@ def test_queue_dates_category_and_single_reminder(client,app,actors,ongoing,enab
 def test_quick_reminder_native_post_and_duplicate(client,app,actors,ongoing,enabled):
     app.config['FINDING_REVIEWS_ENABLED']=enabled
     sign_in(client,actors,'director')
+    from app.services.director_activities import attention_counts
+    event = db.session.get(Event, 1)
+    director = db.session.get(User, actors['director'])
+    overview = '/api/v1/workspaces/overview?campus_id=1'
+    assert any(row['code'] == 'record_attendance' for row in client.get(overview).json['queue'])
+    def activity_count():
+        from flask_login import login_user
+        with app.test_request_context():
+            login_user(director)
+            return attention_counts([event], director, local_now())[event.id]
+
+    count = activity_count()
     for attempt in range(2):
         form=reminder_form(client, waiting=bool(attempt))
         response=client.post(form.attrs['action'],data=MultiDict(form_values(form)))
@@ -55,6 +67,8 @@ def test_quick_reminder_native_post_and_duplicate(client,app,actors,ongoing,enab
         assert Notification.query.filter_by(notification_type='campus_guidance').count()==1
         assert not active(client, app, 'record_attendance')
         assert active(client, app, 'record_attendance', queue_tab='waiting')
+    assert all(row['code'] != 'record_attendance' for row in client.get(overview).json['queue'])
+    assert activity_count() == count - 1
     if enabled:assert FindingReviewEvent.query.filter_by(action='follow_up_sent').count()==1
     sign_in(client,actors)
     page=client.get('/notifications').text
@@ -80,6 +94,7 @@ def test_changed_roster_reopens_task_and_allows_one_new_reminder(client, app, ac
     db.session.commit()
     assert active(client, app, 'record_attendance')
     assert not active(client, app, 'record_attendance', queue_tab='waiting')
+    assert not active(client, app, 'record_attendance', review_tab='reviewed')
     send()
     assert not active(client, app, 'record_attendance')
     send(waiting=True)

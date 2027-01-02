@@ -289,5 +289,7 @@ def linked_goal_ids(event):
 
 def choices(campus_id):
     from types import SimpleNamespace
-    return [SimpleNamespace(id=goal.id, name=f'{goal.indicator.name} ({goal.start_date} to {goal.end_date}, PHT)')
+    today = local_now().date()
+    return [SimpleNamespace(id=goal.id, expired=bool(goal.end_date and goal.end_date < today),
+                            name=f'{goal.indicator.name} ({goal.start_date} to {goal.end_date}, PHT)')
             for goal in available_goals(campus_id)]

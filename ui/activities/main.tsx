@@ -84,7 +84,7 @@ type Selected = Item & { description: string; location: string | null; slots: nu
     details?: { location: string | null; department: string | null; campus: string | null;
       reference: string | null; approval_reference: string | null };
   } };
-type Option = { id: number; label: string; draft_activity_id?: number | null; draft_year?: number | null };
+type Option = { id: number; label: string; expired?: boolean; draft_activity_id?: number | null; draft_year?: number | null };
 type RecurringTemplate = {
   title: string; date: string; location: string; category: string | null;
   slots: number | null; participant_type: string | null; sdg_ids: number[]; agency_id: number | null;
@@ -1184,7 +1184,8 @@ function ActivityComposer({ data: saved, csrf, backUrl }: { data: Compose; csrf:
   function checkboxGroup(name: string, title: string, options: Option[], checked = data.values[name] || []) {
     return options.length > 0 && <fieldset><legend>{title}</legend>{options.map(option =>
       <label key={option.id}><input type="checkbox" name={name} value={option.id}
-        defaultChecked={checked.includes(String(option.id))} /> {option.label}</label>)}</fieldset>;
+        disabled={option.expired} defaultChecked={!option.expired && checked.includes(String(option.id))} />
+        {option.label}{option.expired && ' (Ended)'}</label>)}</fieldset>;
   }
   return <div className="activities-page ac-compose-page">
     <header className="ac-compose-record"><div><div className="ac-compose-ref"><span>{data.proposal_reference}</span><b>Preparation form · Not yet published</b></div>

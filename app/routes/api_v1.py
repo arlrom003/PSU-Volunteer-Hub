@@ -51,7 +51,9 @@ def workspace_overview():
         quarter = int(request.args.get('quarter') or ((now.month - 1) // 3 + 1))
     except (TypeError, ValueError):
         return _error('Choose a valid year and quarter.', 400)
-    if not 2000 <= year <= 9998 or quarter not in (1, 2, 3, 4):
+    if not 2000 <= year <= 2100:
+        return _error('Choose an overview year from 2000 to 2100.', 400)
+    if quarter not in (1, 2, 3, 4):
         return _error('Choose a valid year and quarter.', 400)
 
     campus_id = None
@@ -146,11 +148,11 @@ def workspace_overview():
     from app.routes.workspace import report_data
     from app.services.workspace_reports import follow_up_items
     queue_data = report_data(queue_args)
-    findings = follow_up_items(queue_data)
-    from app.services import finding_reviews
+    from app.services import finding_reviews, task_queue
     if finding_reviews.available() and current_user.role != 'coordinator':
         findings = finding_reviews.active_items(queue_data)
         if current_user.role == 'director':
+            findings, _, _ = task_queue.reminders(queue_data, findings, True)
             findings.sort(key=lambda item: (
                 (not item['can_follow_up'], not item['changed']),
                 item['snapshot']['campus'].casefold(),
@@ -161,6 +163,9 @@ def workspace_overview():
             url=url_for('finding_reviews.detail', key=item['key'], source=item['token']))
             for item in findings]
     else:
+        findings = follow_up_items(queue_data)
+        if current_user.role == 'director':
+            findings, _, _ = task_queue.reminders(queue_data, findings, False)
         if finding_reviews.available() and current_user.role == 'coordinator':
             from app.models.finding_review import FindingReview
             for item, entry in zip(findings, finding_reviews.generated(queue_data)):

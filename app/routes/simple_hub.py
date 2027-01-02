@@ -1103,13 +1103,15 @@ def approval_document(masterlist_id):
         document, _ = save_document(request.files.get('shared_document'))
     except ValueError as exc:
         abort(400, description=str(exc))
-    db.session.add(ApprovalDocument(reference=reference, document=document,
-                                    uploaded_by_id=current_user.id))
-    tracking.record_action(masterlist.reference, masterlist.version, 'endorsed',
-                           'Saved shared approval document', reason=reference, actor_id=current_user.id)
+    shared = ApprovalDocument(reference=reference, document=document, uploaded_by_id=current_user.id)
+    db.session.add(shared)
+    entry = tracking.record_action(masterlist.reference, masterlist.version, 'endorsed',
+                                   'Saved shared approval document', reason=reference, actor_id=current_user.id)
     db.session.commit()
     if _review_wants_json():
-        return jsonify(saved=True)
+        return jsonify(saved=True, document=dict(id=shared.id, reference=shared.reference),
+                       entry=dict(action=entry.action, actor_label=current_user.name, version=entry.version,
+                                  stage=entry.stage, reason=entry.reason, created_at=entry.created_at.isoformat()))
     flash('Shared approval document saved. Select it for every proposal it covers.', 'success')
     return redirect(url_for('hub.masterlist_detail', masterlist_id=masterlist.id))
 
