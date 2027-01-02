@@ -553,31 +553,31 @@ function AdminWorkspace({ data }: { data: StaffData }) {
   const tabs: Array<[string, string]> = [['users', 'User Accounts'],
     ['skills', 'Skills & Categories'], ['settings', 'System Settings']];
 
-  return <div className="ad-board">
-    <div className="ad-head">
-      <div><div className="ad-eyebrow"><span className="ad-badge">Director access</span>
+  return <div className="psu-admin-board">
+    <div className="psu-admin-head">
+      <div><div className="psu-admin-eyebrow"><span className="psu-admin-badge">Director access</span>
         <span>Manage accounts, system settings, and activity logs.</span></div>
         <h2>Director administration</h2></div>
     </div>
-    <nav className="ad-tabs" aria-label="Director administration sections">{tabs.map(([key, label]) =>
+    <nav className="psu-admin-tabs" aria-label="Director administration sections">{tabs.map(([key, label]) =>
       <a key={key} href={sectionLink({ tab: key })} aria-current={tab === key ? 'page' : undefined}>{label}</a>)}
     </nav>
 
-    {tab === 'users' && <div className="ad-section">
-      <div className="ad-section-head">
+    {tab === 'users' && <div className="psu-admin-section">
+      <div className="psu-admin-section-head">
         <p>Account directory only — not an approval dashboard. Export includes all accounts regardless of list filters and excludes passwords.</p>
-        <div className="ad-actions">
-          {urls.create_user && <button className="ad-button" type="button" onClick={openCreate}>+ Add User</button>}
-          {urls.import_users && <a className="ad-button ad-button--quiet" href={urls.import_users}>Import Users</a>}
-          {urls.export_users && <a className="ad-button ad-button--quiet" href={urls.export_users}>Export All Accounts</a>}
+        <div className="psu-admin-actions">
+          {urls.create_user && <button className="psu-admin-button" type="button" onClick={openCreate}>+ Add User</button>}
+          {urls.import_users && <a className="psu-admin-button psu-admin-button--quiet" href={urls.import_users}>Import Users</a>}
+          {urls.export_users && <a className="psu-admin-button psu-admin-button--quiet" href={urls.export_users}>Export All Accounts</a>}
         </div>
       </div>
-      <nav className="ad-subtabs" aria-label="Account views">
+      <nav className="psu-admin-subtabs" aria-label="Account views">
         <a href={sectionLink({ sub: 'active' })} aria-current={sub === 'active' ? 'page' : undefined}>Active Users ({data.active_total ?? users.length})</a>
         <a href={sectionLink({ sub: 'deactivated' })} aria-current={sub === 'deactivated' ? 'page' : undefined}>Deactivated Users ({data.deactivated_total ?? deactivated.length})</a>
         <a href={sectionLink({ sub: 'log' })} aria-current={sub === 'log' ? 'page' : undefined}>Activity Log</a>
       </nav>
-      {sub === 'log' ? <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="Activity log">
+      {sub === 'log' ? <div className="psu-admin-table-wrap" tabIndex={0} role="region" aria-label="Activity log">
         <table><thead><tr><th scope="col">Time</th><th scope="col">Actor</th><th scope="col">Action</th>
           <th scope="col">Target</th><th scope="col">Details</th></tr></thead>
           <tbody>{(data.audit || []).length ? (data.audit || []).map(row => <tr key={row.id}>
@@ -585,7 +585,7 @@ function AdminWorkspace({ data }: { data: StaffData }) {
             <td>{row.actor}</td><td>{row.action}</td><td>{row.target}</td><td>{row.details || '—'}</td>
           </tr>) : <tr><td colSpan={5}>No recorded administrative actions.</td></tr>}</tbody></table>
       </div> : <>
-        <div className="ad-filters">
+        <div className="psu-admin-filters">
           <input type="search" aria-label="Search name or email" placeholder="Search name or email..."
             value={search} onChange={event => setSearch(event.target.value)} />
           <select aria-label="Filter by campus" value={campus} onChange={event => setCampus(event.target.value)}>
@@ -601,43 +601,43 @@ function AdminWorkspace({ data }: { data: StaffData }) {
             {(data.affiliations || []).map(item => <option key={item} value={item}>{item}</option>)}
           </select>
         </div>
-        {visible.length ? <div className="ad-table-wrap" tabIndex={0} role="region" aria-label="Accounts">
+        {visible.length ? <div className="psu-admin-table-wrap" tabIndex={0} role="region" aria-label="Accounts">
           <table><thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th>
             <th scope="col">Campus</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
             <tbody>{paged.map(row => <tr key={row.id}>
               <th scope="row">{row.name}</th><td>{row.email}</td><td>{row.role}</td>
               <td>{row.campus}</td>
-              <td><span className={`ad-badge ad-badge--${row.status === 'Active' ? 'success' : 'neutral'}`}>{row.status}</span>
-                {row.reactivation_requested && <span className="ad-badge ad-badge--warning">Reactivation Requested</span>}</td>
-              <td><div className="ad-row-actions"><button className="ad-action" type="button"
+              <td><span className={`psu-admin-badge psu-admin-badge--${row.status === 'Active' ? 'success' : 'neutral'}`}>{row.status}</span>
+                {row.reactivation_requested && <span className="psu-admin-badge psu-admin-badge--warning">Reactivation Requested</span>}</td>
+              <td><div className="psu-admin-row-actions"><button className="psu-admin-action" type="button"
                 onClick={() => { setSelected(row); setConfirmDelete(false); }}>View Record</button>
                 {row.deactivate_url && <form method="post" action={row.deactivate_url}>{token}
-                  <button className="ad-action ad-action--danger" type="submit">Deactivate</button></form>}
+                  <button className="psu-admin-action psu-admin-action--danger" type="submit">Deactivate</button></form>}
                 {row.reactivate_url && <form method="post" action={row.reactivate_url}>{token}
-                  <button className="ad-action" type="submit">Reactivate</button></form>}
+                  <button className="psu-admin-action" type="submit">Reactivate</button></form>}
                 {row.delete_url && <form method="post" action={row.delete_url}>{token}
-                  <button className="ad-action ad-action--danger" type="submit"
+                  <button className="psu-admin-action psu-admin-action--danger" type="submit"
                     onClick={event => { if (!window.confirm('Permanently delete this account?')) event.preventDefault(); }}>Delete</button></form>}
               </div></td>
             </tr>)}</tbody></table>
-        </div> : <div className="ad-empty"><p>No Matching Accounts Found</p>
+        </div> : <div className="psu-admin-empty"><p>No Matching Accounts Found</p>
           <p>Adjust your search or campus, role, and college affiliation filters.</p>
-          <button className="ad-button" type="button" onClick={() => { setSearch(''); setCampus(''); setRole(''); setAffiliation(''); }}>Clear filters</button>
+          <button className="psu-admin-button" type="button" onClick={() => { setSearch(''); setCampus(''); setRole(''); setAffiliation(''); }}>Clear filters</button>
         </div>}
-        <div className="ad-table-foot"><span>Showing {paged.length} of {visible.length} accounts · Page {safePage} of {totalPages}</span>
-          {totalPages > 1 && <nav className="ad-pagination" aria-label="Account pages">
-            <button className="ad-action" type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>Previous</button>
-            <button className="ad-action" type="button" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>Next</button>
+        <div className="psu-admin-table-foot"><span>Showing {paged.length} of {visible.length} accounts · Page {safePage} of {totalPages}</span>
+          {totalPages > 1 && <nav className="psu-admin-pagination" aria-label="Account pages">
+            <button className="psu-admin-action" type="button" disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>Previous</button>
+            <button className="psu-admin-action" type="button" disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>Next</button>
           </nav>}
         </div>
       </>}
     </div>}
 
-    {tab === 'skills' && <div className="ad-section">
-      <div className="ad-subtabs"><a href={sectionLink({ cat: 'skills' })} aria-current={catTab === 'skills' ? 'page' : undefined}>Skills</a>
+    {tab === 'skills' && <div className="psu-admin-section">
+      <div className="psu-admin-subtabs"><a href={sectionLink({ cat: 'skills' })} aria-current={catTab === 'skills' ? 'page' : undefined}>Skills</a>
         <a href={sectionLink({ cat: 'categories' })} aria-current={catTab === 'categories' ? 'page' : undefined}>Activity Categories</a>
-        <span className="ad-count">{items.length} {catTab === 'skills' ? 'skill(s)' : 'category(ies)'} · Alphabetical</span></div>
-      <div className="ad-filters">
+        <span className="psu-admin-count">{items.length} {catTab === 'skills' ? 'skill(s)' : 'category(ies)'} · Alphabetical</span></div>
+      <div className="psu-admin-filters">
         <input type="search" aria-label="Search skills or categories" placeholder="Search alphabetically..."
           value={search} onChange={event => setSearch(event.target.value)} />
         <select aria-label="Filter by status" value={catStatus}
@@ -647,26 +647,26 @@ function AdminWorkspace({ data }: { data: StaffData }) {
           <option value="active">Active</option><option value="archived">Archived</option>
         </select>
       </div>
-      {catTab === 'skills' && urls.skill_new && <p><a className="ad-button" href={urls.skill_new}>+ Add Skill</a></p>}
-      {catTab === 'categories' && <form className="ad-inline-form" method="post" action={urls.category_create}>
+      {catTab === 'skills' && urls.skill_new && <p><a className="psu-admin-button" href={urls.skill_new}>+ Add Skill</a></p>}
+      {catTab === 'categories' && <form className="psu-admin-inline-form" method="post" action={urls.category_create}>
         {token}<input name="name" maxLength={50} placeholder="New category name..." required />
-        <button className="ad-button" type="submit">Add Category</button></form>}
-      {items.length ? <ul className="ad-list">{items.map(item => <li key={item.id}>
+        <button className="psu-admin-button" type="submit">Add Category</button></form>}
+      {items.length ? <ul className="psu-admin-list">{items.map(item => <li key={item.id}>
         <div><strong>{item.name}</strong>
           <small>{catTab === 'skills'
             ? `Interests: ${(item.interests || []).join(', ') || 'Not recorded'} · ${item.volunteers || 0} volunteers · ${item.activities} activities`
             : `${item.activities} activities`}</small></div>
-        <div className="ad-row-actions">
-          {item.edit_url && <a className="ad-action" href={item.edit_url}>Edit Interests</a>}
+        <div className="psu-admin-row-actions">
+          {item.edit_url && <a className="psu-admin-action" href={item.edit_url}>Edit Interests</a>}
           <form method="post" action={item.archive_url}>{token}
-            <button className="ad-action" type="submit">{item.active ? 'Archive' : 'Restore'}</button></form>
+            <button className="psu-admin-action" type="submit">{item.active ? 'Archive' : 'Restore'}</button></form>
         </div>
-      </li>)}</ul> : <div className="ad-empty"><p>No Matching Items</p>
+      </li>)}</ul> : <div className="psu-admin-empty"><p>No Matching Items</p>
         <p>Clear your search or switch between Active and Archived status.</p></div>}
     </div>}
 
-    {tab === 'settings' && <div className="ad-section ad-settings">
-      <section className="ad-card"><h3>Operational Settings</h3>
+    {tab === 'settings' && <div className="psu-admin-section psu-admin-settings">
+      <section className="psu-admin-card"><h3>Operational Settings</h3>
         <p>Current university-wide operational limits.</p>
         <form method="post" action={urls.settings}>{token}
           <label>Max Slots per Event (1–10,000)
@@ -675,77 +675,77 @@ function AdminWorkspace({ data }: { data: StaffData }) {
           <label>Minimum Password Length (8–128)
             <input name="default_password_length" type="number" min={8} max={128}
               defaultValue={data.settings?.min_password ?? 10} required /></label>
-          <button className="ad-button" type="submit">Save Settings</button>
+          <button className="psu-admin-button" type="submit">Save Settings</button>
         </form>
       </section>
-      <section className="ad-card"><h3>College Affiliations</h3>
+      <section className="psu-admin-card"><h3>College Affiliations</h3>
         <p>University-wide choices used in account forms and filters; not the campus department directory.</p>
-        <form className="ad-inline-form" method="post" action={urls.settings}>{token}
+        <form className="psu-admin-inline-form" method="post" action={urls.settings}>{token}
           <input name="college_affiliation_add" maxLength={150} placeholder="Add college affiliation..." required />
-          <button className="ad-button" type="submit">Add Affiliation</button></form>
-        <ul className="ad-list">{(data.affiliations || []).map(item => <li key={item}>
+          <button className="psu-admin-button" type="submit">Add Affiliation</button></form>
+        <ul className="psu-admin-list">{(data.affiliations || []).map(item => <li key={item}>
           <span>{item}</span>
           <form method="post" action={urls.settings}>{token}
             <input type="hidden" name="college_affiliation_remove" value={item} />
-            <button className="ad-action ad-action--danger" type="submit">Remove</button></form>
+            <button className="psu-admin-action psu-admin-action--danger" type="submit">Remove</button></form>
         </li>)}</ul>
       </section>
     </div>}
 
-    {selected && <dialog ref={recordDialog} className="ad-drawer" onClose={() => { setSelected(null); setConfirmDelete(false); }}
+    {selected && <dialog ref={recordDialog} className="psu-admin-drawer" onClose={() => { setSelected(null); setConfirmDelete(false); }}
       aria-label={`User record ${selected.name}`}>
-      <header className="ad-drawer-head"><div><p>USER RECORD</p><h3>{selected.name}</h3></div>
-        <button className="ad-drawer-back" type="button"
+      <header className="psu-admin-drawer-head"><div><p>USER RECORD</p><h3>{selected.name}</h3></div>
+        <button className="psu-admin-drawer-back" type="button"
           onClick={() => { setSelected(null); setConfirmDelete(false); }}>← Back</button></header>
-      <div className="ad-drawer-body">
-        <dl className="ad-drawer-kv">
+      <div className="psu-admin-drawer-body">
+        <dl className="psu-admin-drawer-kv">
           <div><dt>Name</dt><dd>{selected.name}</dd></div>
           <div><dt>Email</dt><dd>{selected.email}</dd></div>
           <div><dt>Role</dt><dd>{selected.role}</dd></div>
           <div><dt>Campus</dt><dd>{selected.campus}</dd></div>
           <div><dt>College Affiliation</dt><dd>{selected.affiliation}</dd></div>
-          <div><dt>Status</dt><dd><span className={`ad-badge ad-badge--${selected.status === 'Active' ? 'success' : 'neutral'}`}>{selected.status}</span></dd></div>
+          <div><dt>Status</dt><dd><span className={`psu-admin-badge psu-admin-badge--${selected.status === 'Active' ? 'success' : 'neutral'}`}>{selected.status}</span></dd></div>
         </dl>
-        {selected.reactivation_requested && <div className="ad-drawer-note ad-drawer-note--warn">
+        {selected.reactivation_requested && <div className="psu-admin-drawer-note psu-admin-drawer-note--warn">
           <strong>Reactivation Request Pending</strong>
           <p>This volunteer submitted a reactivation request after account deactivation.</p>
         </div>}
-        {selected.protected && <div className="ad-drawer-note">
+        {selected.protected && <div className="psu-admin-drawer-note">
           Protected account: the signed-in user and the final active Director cannot be deactivated or deleted.
         </div>}
-        {selected.status === 'Deactivated' && <div className="ad-drawer-note ad-drawer-note--warn">
+        {selected.status === 'Deactivated' && <div className="psu-admin-drawer-note psu-admin-drawer-note--warn">
           {selected.delete_eligible
             ? `Eligible for permanent deletion (${selected.days_deactivated} days deactivated).`
             : `Permanent deletion requires 30 days deactivated (${selected.days_deactivated ?? 0} days elapsed).`}
         </div>}
-        {confirmDelete && selected.delete_url && <div className="ad-drawer-note ad-drawer-note--danger">
+        {confirmDelete && selected.delete_url && <div className="psu-admin-drawer-note psu-admin-drawer-note--danger">
           <strong>Confirm Permanent Deletion</strong>
           <p>Permanent deletion cannot be undone. All personal account credentials will be erased.</p>
           <form method="post" action={selected.delete_url}>{token}
-            <button className="ad-drawer-action ad-drawer-action--danger" type="submit">Permanently Delete Account</button>
+            <button className="psu-admin-drawer-action psu-admin-drawer-action--danger" type="submit">Permanently Delete Account</button>
           </form>
         </div>}
-        <div className="ad-drawer-actions">
-          <a className="ad-drawer-action" href={selected.edit_url}>Edit Account</a>
-          <a className="ad-drawer-action" href={selected.reset_url}>Reset Password</a>
+        <div className="psu-admin-drawer-actions">
+          <a className="psu-admin-drawer-action" href={selected.edit_url}>Edit Account</a>
+          <a className="psu-admin-drawer-action" href={selected.reset_url}>Reset Password</a>
           {selected.deactivate_url && <form method="post" action={selected.deactivate_url}>{token}
-            <button className="ad-drawer-action ad-drawer-action--danger" type="submit">Deactivate Account</button></form>}
+            <button className="psu-admin-drawer-action psu-admin-drawer-action--danger" type="submit">Deactivate Account</button></form>}
           {selected.reactivate_url && <form method="post" action={selected.reactivate_url}>{token}
-            <button className="ad-drawer-action ad-drawer-action--primary" type="submit">Reactivate Account</button></form>}
-          <button className={`ad-drawer-action${selected.delete_url ? ' ad-drawer-action--danger' : ' ad-drawer-action--disabled'}`}
+            <button className="psu-admin-drawer-action psu-admin-drawer-action--primary" type="submit">Reactivate Account</button></form>}
+          <button className={`psu-admin-drawer-action${selected.delete_url ? ' psu-admin-drawer-action--danger' : ' psu-admin-drawer-action--disabled'}`}
             type="button" disabled={!selected.delete_url} onClick={() => setConfirmDelete(true)}>
             Permanent Delete (30-Day Rule)</button>
         </div>
       </div>
     </dialog>}
 
-    {createOpen && <dialog ref={createDialog} className="ad-drawer" onClose={() => setCreateOpen(false)} aria-label="Create account">
-      <header className="ad-drawer-head"><div><p>CREATE ACCOUNT</p><h3>New user account</h3></div>
-        <button className="ad-drawer-back" type="button" onClick={() => setCreateOpen(false)}>← Back</button></header>
-      <div className="ad-drawer-body">
-        {createError && <div className="ad-drawer-note ad-drawer-note--danger">{createError}</div>}
+    {createOpen && <dialog ref={createDialog} className="psu-admin-drawer" onClose={() => setCreateOpen(false)} aria-label="Create account">
+      <header className="psu-admin-drawer-head"><div><p>CREATE ACCOUNT</p><h3>New user account</h3></div>
+        <button className="psu-admin-drawer-back" type="button" onClick={() => setCreateOpen(false)}>← Back</button></header>
+      <div className="psu-admin-drawer-body">
+        {createError && <div className="psu-admin-drawer-note psu-admin-drawer-note--danger">{createError}</div>}
         {!createError && !createFormHtml && <p role="status">Loading create account form…</p>}
-        {createFormHtml && <div className="ad-create-form"
+        {createFormHtml && <div className="psu-admin-create-form"
           dangerouslySetInnerHTML={{ __html: createFormHtml }} />}
       </div>
     </dialog>}

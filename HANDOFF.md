@@ -4,6 +4,20 @@
 
 ### Resume here
 
+Batch 90 shipped as `063e156b` on both New-Flow remotes. Railway production
+deployment `69c3da73-3a8f-4d80-9552-95c19600c54d` succeeded. All 16 checked
+assets matched on both domains. In signed-in Brave the Administration panel
+was blank while the standalone create page loaded.
+
+The local follow-up changes the administration CSS prefix from `ad-` to
+`psu-admin-`. Simulated cosmetic filtering reproduced the missing panel
+before the change. All 47 targeted regressions passed afterward, including
+Brave and Chromium at five widths, keyboard dismissal, focus recovery and
+role checks. TypeScript and the React build passed. Verify this follow-up
+on both remotes and Railway, then open Add User in Brave without saving.
+
+### Batch 90 before publication
+
 Batch 90 passed local verification on `New-Flow` based on `d97deb90`.
 Before publication, both remotes matched that base and Railway reported
 deployment `0b0a2106-fc40-4aa7-997e-a9f70d87a146` successful. Verify the new

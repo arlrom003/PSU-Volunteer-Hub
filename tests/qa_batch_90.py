@@ -58,6 +58,8 @@ def test_batch_90(app, server, monkeypatch):
             page.set_viewport_size(dict(width=1366, height=900))
 
         director.goto(server + '/admin_dash')
+        # Simulate cosmetic filters that hide advertising containers in Brave.
+        director.add_style_tag(content='.ad-board, .ad-button, .ad-card { display: none !important }')
         add = director.get_by_role('button', name='+ Add User')
         widths(director, add)
         for width in (1366, 1440, 1920, 390, 320):
