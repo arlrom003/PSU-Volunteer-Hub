@@ -4,15 +4,45 @@
 
 ### Resume here
 
+Populated proposal and masterlist details passed in production for both
+Director and Coordinator. The only remaining production check is the
+automatic transition to **Ended** for both roles.
+
+Use the same existing activity in both sessions. Record its reference,
+scheduled end time in PHT and status before it ends. After the scheduled
+end, check that both roles show **Ended** and that the status persists
+after refresh. Record any delay or discrepancy. Keep the check read-only
+and leave the schedule unchanged.
+
+### Production verification for `601a9dce`, 3 January 2027 (PHT)
+
+Local `New-Flow`, `origin/New-Flow` and `thesis/New-Flow` matched
+`601a9dce1bf7d4a815058a6cb51fee3e0c00316d`. Railway confirmed that
+`PSU-Volunteer-Hub-Demo` was running production deployment
+`4913372a-8b48-4c66-bdaa-44bdc0bbc058` with status `SUCCESS`.
+On both domains, home and sign-in returned 200, protected routes and APIs
+rejected signed-out access as expected, and all 16 checked assets matched
+the tested build.
+
+In Brave on the public site, the signed-in Director opened Lingayen's
+approved 2027 masterlist `ML-2027-0001` v1. The finalized record was
+read-only and covered seven proposals across six implementing units.
+
+- All seven detail panels matched their rows by reference, version and
+  implementing unit. All showed complete proof with approval reference
+  `D-0001` dated 2 January 2027. The history displayed six events.
+- Refresh restored the selected proposal `DP-2027-0008` v2 and its approval
+  details. No blank panels appeared.
+- Proposal PDF and proof links were visible. File contents were not checked.
+  No production records changed.
+
+### Brave fix deployment, 3 January 2027 (PHT)
+
 The Brave fix is live. On 3 January, local `New-Flow`, `origin/New-Flow`
 and `thesis/New-Flow` all matched `14a15c8ff4df3560db05634c52202d86f520186a`.
 Railway reported `SUCCESS` for that commit on `PSU-Volunteer-Hub-Demo`
 in production, deployment `c843cbf7-8875-466f-af9b-b835bc5e87ad`.
 No migration or further Brave fix is pending.
-
-Remaining read-only production checks are populated proposal and masterlist
-details for the Director and the transition to Ended for both roles when
-an activity reaches its scheduled end. The Coordinator detail checks passed.
 
 ### Brave fix and local regression checks, 2–3 January 2027 (PHT)
 
