@@ -1,27 +1,73 @@
 # PSU Volunteer Hub — Continuation Handoff
 
-## Current handoff, 2 January 2027 (PHT)
+## Current handoff, 3 January 2027 (PHT)
 
 ### Resume here
+
+The Brave fix is live. On 3 January, local `New-Flow`, `origin/New-Flow`
+and `thesis/New-Flow` all matched `14a15c8ff4df3560db05634c52202d86f520186a`.
+Railway reported `SUCCESS` for that commit on `PSU-Volunteer-Hub-Demo`
+in production, deployment `c843cbf7-8875-466f-af9b-b835bc5e87ad`.
+No migration or further Brave fix is pending.
+
+Remaining read-only production checks are populated proposal and masterlist
+details for the Director and the transition to Ended for both roles when
+an activity reaches its scheduled end. The Coordinator detail checks passed.
+
+### Brave fix and local regression checks, 2–3 January 2027 (PHT)
+
+Brave's cosmetic filters matched `.ad-head`, `.ad-tabs`, `.ad-section`
+and `.ad-button`. The Director saw a blank Administration panel even though
+the standalone create page loaded. The fix renamed the administration
+classes in `ui/staff/main.tsx` and `ui/staff/staff.css` to use `psu-admin-`.
+
+- Simulated filtering in [qa_batch_90.py](tests/qa_batch_90.py) reproduced
+  the missing Add User button before the fix. All 47 targeted tests passed
+  afterward, including role checks, Escape and focus return at 1366, 1440,
+  1920, 390 and 320 pixels. TypeScript and the React production build passed.
+- The local Brave and Chromium comparison covered 22 Director and 23
+  Coordinator views. No rendered elements matched the 14,133 generic
+  cosmetic selectors checked from Brave's default and first-party lists.
+  No browser errors or differences in visible control counts were found.
+
+### Production verification for `14a15c8f`, 2–3 January 2027 (PHT)
+
+- On the [public site](https://www.psuvolunteerhub.tech) and
+  [Railway domain](https://psu-volunteer-hub.up.railway.app), home and
+  sign-in returned 200. Protected routes redirected signed-out requests
+  to sign-in or returned 401. All 16 checked assets matched the tested
+  build byte for byte on each domain.
+- In signed-in Brave on the public site, all 10 sidebar destinations
+  rendered for each role with Shields unchanged. The nine shared pages
+  were Home, Annual Proposals, Activities, Reports & Analytics, Calendar,
+  Tasks and reviews, Saved Drafts, How to use the Hub and About the Hub.
+- **Director** — Administration displayed User Accounts and Add User.
+  The New user account dialog opened and Escape returned to the directory.
+- **Coordinator (Lingayen)** — Partners and an agency detail loaded.
+  Verified the annual call, submissions, populated proposal and masterlist
+  details, Prepare Activity, and Summary, Participants, Attendance, Documents
+  and Results for an activity. Reports, Forms, all four analytics views,
+  all three task queues, both notification lists and all 20 help articles
+  rendered. The session returned to the Coordinator overview.
+
+These were read-only checks of existing sessions. No forms were submitted,
+accounts created or records changed. Password login and write workflows
+were outside this production check.
+
+## Previous handoff, 2 January 2027 (PHT)
+
+### Batch 90 deployment
 
 Batch 90 shipped as `063e156b` on both New-Flow remotes. Railway production
 deployment `69c3da73-3a8f-4d80-9552-95c19600c54d` succeeded. All 16 checked
 assets matched on both domains. In signed-in Brave the Administration panel
 was blank while the standalone create page loaded.
 
-The local follow-up changes the administration CSS prefix from `ad-` to
-`psu-admin-`. Simulated cosmetic filtering reproduced the missing panel
-before the change. All 47 targeted regressions passed afterward, including
-Brave and Chromium at five widths, keyboard dismissal, focus recovery and
-role checks. TypeScript and the React build passed. Verify this follow-up
-on both remotes and Railway, then open Add User in Brave without saving.
-
 ### Batch 90 before publication
 
 Batch 90 passed local verification on `New-Flow` based on `d97deb90`.
 Before publication, both remotes matched that base and Railway reported
-deployment `0b0a2106-fc40-4aa7-997e-a9f70d87a146` successful. Verify the new
-commit on both remotes and Railway before treating Batch 90 as live.
+deployment `0b0a2106-fc40-4aa7-997e-a9f70d87a146` successful.
 No migration is needed.
 
 - Coordinators see ended AOP goals disabled during activity creation.
@@ -40,8 +86,7 @@ No migration is needed.
 - TypeScript, React build, pip check and both additional checks in
   [qa_batch_90.py](tests/qa_batch_90.py) passed. The local Director could
   open Add User under Administration, User Accounts in Chromium and Brave
-  at 1366, 1440, 1920, 390 and 320 pixels. Check the production form without
-  submitting it. Keep the prior production follow-ups below.
+  at 1366, 1440, 1920, 390 and 320 pixels.
 
 ### Previous deployment
 
